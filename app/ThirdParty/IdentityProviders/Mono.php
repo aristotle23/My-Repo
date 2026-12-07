@@ -6,6 +6,7 @@ use App\Exceptions\CustomException;
 use App\Models\Provider;
 use App\ThirdParty\IdentityProviders\Contract\ProviderContract;
 use App\ThirdParty\IdentityProviders\Dto\GetBvnDetailsDto;
+use App\ThirdParty\IdentityProviders\Dto\GetNinDetailsDto;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -81,6 +82,32 @@ class Mono implements ProviderContract
     }
     public function getProviderName(): string {
         return 'mono';
+    }
+    public function getNinDetails(string ...$param): GetNinDetailsDto
+    {
+        $response = $this->httpClient->post('/v3/lookup/nin', [
+            'nin' => $param['nin']
+        ]);
+        if ($response->status() !== 200 || $response->json('status') !== 'successful') {
+            Log::info('Mono NIN Details Retrieval Error: ' . $response->body());
+            Provider::where("name", $this->getProviderName())->increment('ttl_failed');
+            throw new CustomException($response->json('message') ?? 'Failed to retrieve NIN details');
+        }
+        $responseData =  $response->json('data');
+        
+        Provider::where(
+            "name",
+            $this->getProviderName(),
+        )->increment("ttl_success");
+        
+        return new GetNinDetailsDto(
+            nin: $responseData['nin'],
+            first_name: $responseData['firstname'],
+            last_name: $responseData['surname'],
+            provider: $this->getProviderName(),
+            raw_request: json_encode($param), 
+            raw_response: json_encode($responseData)
+        );
     }
     
 }

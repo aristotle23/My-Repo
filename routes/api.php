@@ -14,4 +14,5 @@ Route::middleware([AccessCheckMiddleware::class])->group(function () {
         Route::post("/verify", [MonoController::class, "verifyBvnOtp"]);
     });
     Route::post("identity/bvn", [MonoController::class, "getBvnDetails"]);
+    Route::post("identity/nin", [MonoController::class, "getNinDetails"])->middleware(['throttle:sensitive']);
 });

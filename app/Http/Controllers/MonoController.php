@@ -45,5 +45,17 @@ class MonoController extends Controller
                     'message' => 'bvn records retrieved successfully'
                 ]);
     }
+    public function getNinDetails(Request $request){
+        $request->validate([
+            'nin' => 'required',
+            'first_name' => 'required',
+            'last_name' => 'required'
+        ]);
+        return response()->json([
+            'status' => true,
+            'data' => $this->ids->getNinDetails($request->all()),
+            'message' => 'nin records retrieved successfully'
+        ]);
+    }
     
 }
